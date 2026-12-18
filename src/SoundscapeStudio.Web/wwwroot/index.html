@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Soundscape Studio — Real-time Procedural Web Audio Soundscape Mixer powered by ASP.NET Core 10 and Kestrel.">
+  <title>Soundscape Studio — Procedural Web Audio Mixer</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#mixer-console">Skip to soundscape mixer</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+          <rect x="4" y="13" width="3.5" height="6" rx="1.75" fill="currentColor" />
+          <rect x="10" y="8" width="3.5" height="16" rx="1.75" fill="currentColor" />
+          <rect x="16" y="4" width="3.5" height="24" rx="1.75" fill="#38bdf8" />
+          <rect x="22" y="9" width="3.5" height="14" rx="1.75" fill="currentColor" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">Soundscape Studio</h1>
+        <p class="brand-subtitle">Procedural Web Audio DSP &amp; Scene Mixer</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" class="btn btn-ghost" id="theme-toggle-btn" aria-label="Switch to light theme">
+        <span id="theme-icon" aria-hidden="true">☀</span>
+        <span id="theme-label">Light</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="mixer-console" class="studio-shell">
+    <section class="console-card" aria-labelledby="console-heading">
+      <div class="console-header">
+        <div>
+          <h2 id="console-heading">Procedural Soundscape</h2>
+          <p class="console-caption">Real-time Web Audio synthesis — zero external audio files</p>
+        </div>
+
+        <div class="master-controls">
+          <button type="button" class="btn btn-audio-power" id="audio-toggle-btn" aria-pressed="false">
+            <span id="audio-power-label">Enable Audio</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="visualizer-frame">
+        <canvas id="audio-canvas" width="760" height="132" role="img" aria-label="Real-time soundscape frequency spectrum visualizer"></canvas>
+        <div class="visualizer-hud">
+          <span class="status-pill" id="audio-status-badge">Synth Standby — Click Enable Audio</span>
+          <div class="viz-mode-group" role="group" aria-label="Visualizer mode">
+            <button type="button" class="viz-btn active" data-viz="bars" aria-pressed="true">Spectrum</button>
+            <button type="button" class="viz-btn" data-viz="wave" aria-pressed="false">Wave</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="master-volume-row">
+        <div class="channel-meta">
+          <label for="slider-master" class="channel-name">Master Output</label>
+          <span class="channel-val" id="val-master">75%</span>
+        </div>
+        <input type="range" id="slider-master" class="channel-slider" min="0" max="100" value="75">
+      </div>
+
+      <div class="scenes-section">
+        <div class="section-row">
+          <h3 class="section-title">Saved Scenes</h3>
+          <div class="quick-tools">
+            <button type="button" class="btn btn-secondary" id="randomize-btn">Randomize Mix</button>
+            <button type="button" class="btn btn-secondary" id="silence-btn">Clear Mix</button>
+          </div>
+        </div>
+        <div class="preset-chips" id="preset-chips" role="list" aria-label="Soundscape scenes"></div>
+      </div>
+
+      <div class="channels-section">
+        <h3 class="section-title">Sound Layers</h3>
+        <div class="mixer-channels" id="mixer-channels">
+          <div class="channel-card" data-channel="rain">
+            <div class="channel-top">
+              <div class="channel-meta">
+                <label for="slider-rain" class="channel-name">Soft Rain</label>
+                <span class="channel-desc">Band-pass filtered pink noise</span>
+              </div>
+              <div class="channel-right">
+                <span class="channel-val" id="val-rain">65%</span>
+                <button type="button" class="mute-btn" data-mute="rain" aria-pressed="false" aria-label="Mute Soft Rain">On</button>
+              </div>
+            </div>
+            <input type="range" id="slider-rain" class="channel-slider" data-channel="rain" min="0" max="100" value="65">
+          </div>
+
+          <div class="channel-card" data-channel="brown">
+            <div class="channel-top">
+              <div class="channel-meta">
+                <label for="slider-brown" class="channel-name">Warm Brown Noise</label>
+                <span class="channel-desc">Low-pass Brownian noise floor</span>
+              </div>
+              <div class="channel-right">
+                <span class="channel-val" id="val-brown">25%</span>
+                <button type="button" class="mute-btn" data-mute="brown" aria-pressed="false" aria-label="Mute Warm Brown Noise">On</button>
+              </div>
+            </div>
+            <input type="range" id="slider-brown" class="channel-slider" data-channel="brown" min="0" max="100" value="25">
+          </div>
+
+          <div class="channel-card" data-channel="drone">
+            <div class="channel-top">
+              <div class="channel-meta">
+                <label for="slider-drone" class="channel-name">Nebula Harmonic Drone</label>
+                <span class="channel-desc">Layered A-major harmonic oscillators</span>
+              </div>
+              <div class="channel-right">
+                <span class="channel-val" id="val-drone">40%</span>
+                <button type="button" class="mute-btn" data-mute="drone" aria-pressed="false" aria-label="Mute Nebula Harmonic Drone">On</button>
+              </div>
+            </div>
+            <input type="range" id="slider-drone" class="channel-slider" data-channel="drone" min="0" max="100" value="40">
+          </div>
+
+          <div class="channel-card" data-channel="chimes">
+            <div class="channel-top">
+              <div class="channel-meta">
+                <label for="slider-chimes" class="channel-name">Pentatonic Glass Chimes</label>
+                <span class="channel-desc">Generative bell overtones</span>
+              </div>
+              <div class="channel-right">
+                <span class="channel-val" id="val-chimes">20%</span>
+                <button type="button" class="mute-btn" data-mute="chimes" aria-pressed="false" aria-label="Mute Pentatonic Glass Chimes">On</button>
+              </div>
+            </div>
+            <input type="range" id="slider-chimes" class="channel-slider" data-channel="chimes" min="0" max="100" value="20">
+          </div>
+
+          <div class="channel-card" data-channel="fire">
+            <div class="channel-top">
+              <div class="channel-meta">
+                <label for="slider-fire" class="channel-name">Hearth Crackle</label>
+                <span class="channel-desc">Warm sub-rumble &amp; stochastic sparks</span>
+              </div>
+              <div class="channel-right">
+                <span class="channel-val" id="val-fire">45%</span>
+                <button type="button" class="mute-btn" data-mute="fire" aria-pressed="false" aria-label="Mute Hearth Crackle">On</button>
+              </div>
+            </div>
+            <input type="range" id="slider-fire" class="channel-slider" data-channel="fire" min="0" max="100" value="45">
+          </div>
+        </div>
+      </div>
+
+      <form class="save-preset-form" id="save-preset-form">
+        <label for="preset-name-input" class="sr-only">Custom scene name</label>
+        <input type="text" id="preset-name-input" class="text-input" placeholder="Name your custom soundscape scene..." maxlength="40" required>
+        <button type="submit" class="btn btn-primary" id="save-preset-btn">Save New Scene</button>
+        <button type="button" class="btn btn-secondary" id="update-preset-btn" hidden>Update Selected</button>
+      </form>
+    </section>
+  </main>
+
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

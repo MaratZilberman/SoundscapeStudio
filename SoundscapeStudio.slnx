@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SoundscapeStudio.Web/SoundscapeStudio.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SoundscapeStudio.Tests/SoundscapeStudio.Tests.csproj" />
+  </Folder>
+</Solution>
