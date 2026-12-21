@@ -2,7 +2,14 @@ root = true
 
 # All files
 [*]
+charset = utf-8
+end_of_line = lf
 indent_style = space
+insert_final_newline = true
+
+# Windows scripts
+[*.{ps1,cmd,bat}]
+end_of_line = crlf
 
 # Xml files
 [*.xml]
@@ -29,7 +36,8 @@ indent_size = 4
 tab_width = 4
 
 # New line preferences
-insert_final_newline = false
+end_of_line = lf
+insert_final_newline = true
 
 #### .NET Coding Conventions ####
 [*.{cs,vb}]

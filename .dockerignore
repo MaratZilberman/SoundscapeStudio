@@ -1,0 +1,16 @@
+.git
+.gitignore
+.gitattributes
+.github
+.vs
+.vscode
+**/bin/
+**/obj/
+**/data/
+tests/
+README.md
+*.slnx
+*.sln
+*.user
+*.suo
+*.log

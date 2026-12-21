@@ -1,9 +1,25 @@
+using Microsoft.AspNetCore.HttpOverrides;
+
 using SoundscapeStudio.Web.Endpoints;
 using SoundscapeStudio.Web.Options;
 using SoundscapeStudio.Web.Services;
 using SoundscapeStudio.Web.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var cloudRunPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(cloudRunPort) &&
+    string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{cloudRunPort}");
+}
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
@@ -20,7 +36,14 @@ builder.Services.AddScoped<IPresetService, PresetService>();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
