@@ -1,4 +1,4 @@
-# SoundMixer (.NET 10 + Kestrel)
+# SoundMixer Studio (.NET 10 + Kestrel)
 
 **Live Production App:** https://soundmixer.marat-ai.com
 
