@@ -129,15 +129,23 @@ jobs:
             --project="${{ vars.GCP_PROJECT_ID }}" \
             --format="value(status.url)")
 
+          CUSTOM_URL="https://soundscape.marat-ai.com"
+
           echo "Live Cloud Run URL: ${SERVICE_URL}"
+          echo "Live Custom Domain: ${CUSTOM_URL}"
           echo "### Cloud Run Deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Custom Domain:** ${CUSTOM_URL}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Service URL:** ${SERVICE_URL}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Image:** \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
 
           HEALTH=$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "${SERVICE_URL}/health")
-          echo "Health check response: ${HEALTH}"
+          echo "Cloud Run health check response: ${HEALTH}"
           test "${HEALTH}" = "Healthy"
 
-          PRESETS=$(curl --fail --silent --show-error --retry 3 --retry-delay 2 "${SERVICE_URL}/api/presets")
+          DOMAIN_HEALTH=$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "${CUSTOM_URL}/health")
+          echo "Custom domain health check response: ${DOMAIN_HEALTH}"
+          test "${DOMAIN_HEALTH}" = "Healthy"
+
+          PRESETS=$(curl --fail --silent --show-error --retry 3 --retry-delay 2 "${CUSTOM_URL}/api/presets")
           echo "${PRESETS}" | grep -q "Rainy Loft"
-          echo "Presets API & GCS volume mount verified!"
+          echo "Custom domain HTTPS, Presets API & GCS volume mount verified!"

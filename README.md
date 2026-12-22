@@ -1,5 +1,7 @@
 # Soundscape Studio (.NET 10 + Kestrel)
 
+**Live Production App:** https://soundscape.marat-ai.com
+
 A standalone **Procedural Soundscape Mixer** powered by **ASP.NET Core 10 (Kestrel)** on the backend and a modular **vanilla JavaScript (ES Modules) + Web Audio API** synthesizer on the client.
 
 ## Features
