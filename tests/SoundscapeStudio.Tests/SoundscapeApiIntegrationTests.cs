@@ -46,6 +46,17 @@ public sealed class SoundscapeApiIntegrationTests : IDisposable
     }
 
     [Fact]
+    public async Task FaviconAssets_AreServedSuccessfully()
+    {
+        var svgResponse = await _client.GetAsync("/favicon.svg");
+        Assert.Equal(HttpStatusCode.OK, svgResponse.StatusCode);
+        Assert.Equal("image/svg+xml", svgResponse.Content.Headers.ContentType?.MediaType);
+
+        var icoResponse = await _client.GetAsync("/favicon.ico");
+        Assert.Equal(HttpStatusCode.OK, icoResponse.StatusCode);
+    }
+
+    [Fact]
     public async Task PresetsApi_FullCrudLifecycle_WorksEndToEnd()
     {
         var seeded = await _client.GetFromJsonAsync<List<SoundscapePreset>>("/api/presets");
