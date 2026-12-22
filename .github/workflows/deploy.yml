@@ -129,7 +129,7 @@ jobs:
             --project="${{ vars.GCP_PROJECT_ID }}" \
             --format="value(status.url)")
 
-          CUSTOM_URL="https://soundscape.marat-ai.com"
+          CUSTOM_URL="https://soundmixer.marat-ai.com"
 
           echo "Live Cloud Run URL: ${SERVICE_URL}"
           echo "Live Custom Domain: ${CUSTOM_URL}"
