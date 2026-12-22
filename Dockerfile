@@ -1,5 +1,5 @@
 # Multi-stage production Dockerfile for SoundscapeStudio (.NET 10 + Kestrel on Cloud Run)
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 # Copy build props and project files first to leverage Docker layer caching
