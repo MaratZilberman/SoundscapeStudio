@@ -42,7 +42,7 @@ public sealed class SoundscapeApiIntegrationTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
         Assert.Contains("SoundMixer Studio", html, StringComparison.Ordinal);
-        Assert.Contains("Procedural Soundscape", html, StringComparison.Ordinal);
+        Assert.Contains("Live Sound Mixer", html, StringComparison.Ordinal);
     }
 
     [Fact]
