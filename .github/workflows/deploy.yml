@@ -101,6 +101,7 @@ jobs:
         env:
           IMAGE_URI: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ env.AR_REPO }}/${{ env.SERVICE_NAME }}:${{ github.sha }}
         run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
           gcloud run deploy "${SERVICE_NAME}" \
             --image="${IMAGE_URI}" \
             --region="${{ vars.GCP_REGION }}" \
@@ -113,10 +114,11 @@ jobs:
             --min-instances=0 \
             --max-instances=3 \
             --execution-environment=gen2 \
+            --revision-suffix="${SHORT_SHA}-${{ github.run_number }}" \
             --service-account="${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}" \
             --add-volume="name=presets-vol,type=cloud-storage,bucket=${{ vars.GCP_PRESETS_BUCKET }}" \
             --add-volume-mount="volume=presets-vol,mount-path=/mnt/data" \
-            --set-env-vars="SoundscapeStorage__PresetsFilePath=/mnt/data/presets.json" \
+            --set-env-vars="SoundscapeStorage__PresetsFilePath=/mnt/data/presets.json,GIT_SHA=${{ github.sha }}" \
             --startup-probe="httpGet.path=/health,httpGet.port=8080,initialDelaySeconds=2,periodSeconds=5,failureThreshold=6" \
             --quiet
 
