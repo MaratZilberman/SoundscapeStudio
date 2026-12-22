@@ -468,6 +468,15 @@ body {
   color: var(--text-muted);
 }
 
+.site-footer {
+  max-width: 920px;
+  margin: 0 auto 28px;
+  padding: 0 24px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
 /* Toast */
 .toast-region {
   position: fixed;
