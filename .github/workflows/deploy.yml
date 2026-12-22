@@ -1,0 +1,141 @@
+name: Build, Test & Deploy to Cloud Run
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: soundscape-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Build, Format & Test (.NET 10)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Verify code formatting (.editorconfig)
+        run: dotnet format --verify-no-changes
+
+      - name: Build (Release, warnings as errors)
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Run unit & HTTP integration tests
+        run: >
+          dotnet test --configuration Release --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory ./TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dotnet-test-results
+          path: ./TestResults/**/*.trx
+          retention-days: 14
+
+      - name: Check NuGet packages for known vulnerabilities
+        run: |
+          VULN_OUTPUT=$(dotnet list package --vulnerable --include-transitive)
+          echo "$VULN_OUTPUT"
+          if echo "$VULN_OUTPUT" | grep -q "has the following vulnerable packages"; then
+            echo "::error::Vulnerable NuGet packages detected."
+            exit 1
+          fi
+
+  deploy:
+    name: Build Image & Deploy to Cloud Run
+    needs: test
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      SERVICE_NAME: soundscape-studio
+      AR_REPO: soundscape
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud (Keyless OIDC)
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Setup Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${{ vars.GCP_REGION }}-docker.pkg.dev" --quiet
+
+      - name: Build & push container image
+        env:
+          IMAGE_BASE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ env.AR_REPO }}/${{ env.SERVICE_NAME }}
+        run: |
+          docker build -t "${IMAGE_BASE}:${{ github.sha }}" -t "${IMAGE_BASE}:latest" .
+          docker push "${IMAGE_BASE}:${{ github.sha }}"
+          docker push "${IMAGE_BASE}:latest"
+
+      - name: Deploy to Cloud Run
+        env:
+          IMAGE_URI: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ env.AR_REPO }}/${{ env.SERVICE_NAME }}:${{ github.sha }}
+        run: |
+          gcloud run deploy "${SERVICE_NAME}" \
+            --image="${IMAGE_URI}" \
+            --region="${{ vars.GCP_REGION }}" \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --platform=managed \
+            --allow-unauthenticated \
+            --port=8080 \
+            --cpu=1 \
+            --memory=512Mi \
+            --min-instances=0 \
+            --max-instances=3 \
+            --execution-environment=gen2 \
+            --service-account="${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}" \
+            --add-volume="name=presets-vol,type=cloud-storage,bucket=${{ vars.GCP_PRESETS_BUCKET }}" \
+            --add-volume-mount="volume=presets-vol,mount-path=/mnt/data" \
+            --set-env-vars="SoundscapeStorage__PresetsFilePath=/mnt/data/presets.json" \
+            --startup-probe="httpGet.path=/health,httpGet.port=8080,initialDelaySeconds=2,periodSeconds=5,failureThreshold=6" \
+            --quiet
+
+      - name: Post-deploy smoke test (/health & /api/presets)
+        run: |
+          SERVICE_URL=$(gcloud run services describe "${SERVICE_NAME}" \
+            --region="${{ vars.GCP_REGION }}" \
+            --project="${{ vars.GCP_PROJECT_ID }}" \
+            --format="value(status.url)")
+
+          echo "Live Cloud Run URL: ${SERVICE_URL}"
+          echo "### Cloud Run Deployment" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Service URL:** ${SERVICE_URL}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Image:** \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+
+          HEALTH=$(curl --fail --silent --show-error --retry 5 --retry-delay 2 "${SERVICE_URL}/health")
+          echo "Health check response: ${HEALTH}"
+          test "${HEALTH}" = "Healthy"
+
+          PRESETS=$(curl --fail --silent --show-error --retry 3 --retry-delay 2 "${SERVICE_URL}/api/presets")
+          echo "${PRESETS}" | grep -q "Rainy Loft"
+          echo "Presets API & GCS volume mount verified!"
